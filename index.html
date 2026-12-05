@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Claude Code Task Dashboard · the master prompt</title>
+<meta name="description" content="One prompt that has Claude Code build you a dashboard where every task has its own Claude chats, and one screen shows which are running and which are waiting on you.">
+<style>:root{--bg:#080B11;--panel:#101821;--panel2:#0D141C;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--ink:#EAF1F5;--ink2:#C3CED8;--dim:#8B98A6;--dim2:#5C6875;--mint:#5FE3B0;--mint-soft:rgba(95,227,176,.13);--warn:#F2B66D;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,ui-serif,serif;
+--mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:radial-gradient(900px 500px at 50% -10%,rgba(95,227,176,.07),transparent 60%),var(--bg);color:var(--ink);
+font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:8px}
+.wrap{max-width:820px;margin:0 auto;padding:38px 16px 48px}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:600}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,7.4vw,46px);line-height:1.08;text-wrap:balance;margin:12px 0 0}
+h1 .g{color:var(--mint)}
+.lede{color:var(--ink2);font-size:clamp(15.5px,4vw,17.5px);margin:16px 0 0;max-width:64ch}
+.states{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.chip{font-size:12.5px;border-radius:999px;padding:6px 12px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.run .dot{background:#6FB7FF;box-shadow:0 0 0 3px rgba(111,183,255,.18)}
+.wait .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(242,182,109,.18)}
+.done .dot{background:var(--mint);box-shadow:0 0 0 3px rgba(95,227,176,.16)}
+.unread .dot{background:#fff}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(23px,5.6vw,28px);line-height:1.2;margin:44px 0 0;border-top:1px solid var(--line2);padding-top:20px}
+.sub{color:var(--dim);font-size:14.5px;margin:8px 0 0}
+ol.how{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
+ol.how li{counter-increment:s;position:relative;padding:12px 14px 12px 48px;margin:10px 0 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink2);font-size:15px}
+ol.how li::before{content:counter(s);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--mint-soft);color:var(--mint);font-family:var(--mono);font-size:12.5px;display:flex;align-items:center;justify-content:center}
+code{font-family:var(--mono);font-size:.88em;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0 0}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card .n{font-family:var(--mono);font-size:11.5px;color:var(--mint);letter-spacing:.1em}
+.card h3{margin:4px 0 0;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.card p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--dim)}
+.card.key{border-color:rgba(242,182,109,.45)}
+.promptwrap{margin:16px 0 0;background:var(--panel);border:1px solid var(--line2);border-radius:16px;overflow:hidden}
+.promptbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 15px;background:rgba(13,20,28,.96);border-bottom:1px solid var(--line);z-index:2}
+.promptbar .label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.copy{font:600 14px var(--sans);color:#06110C;background:var(--mint);border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.copy.ok{background:#fff}
+.bigcopy{display:flex;align-items:center;justify-content:center;width:100%;margin:22px 0 0;font-size:16px;min-height:52px;border-radius:14px}
+pre{margin:0;font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+pre.prompt{padding:18px;font-size:13px;line-height:1.7;color:var(--ink2);max-height:70vh;overflow:auto}
+.note{margin:14px 0 0;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:10px;padding:11px 14px;font-size:14.5px;line-height:1.58;color:var(--ink2)}
+.note b{color:var(--mint);font-weight:600}
+a{color:var(--mint)}
+footer{margin:44px 0 0;color:var(--dim2);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="eyebrow">Dashboard · free master prompt</div>
+<h1>One screen for every <span class="g">Claude Code</span> session you have open</h1>
+<p class="lede">If you run five Claude Code sessions at once, you know the problem: which ones are still working, which ones
+are sitting there waiting for your answer, and which task was that one even about? This is the prompt that has Claude
+Code build you the task dashboard I run my day from. Every task gets its own Claude chats, and one screen tells you
+what's running, what's waiting on you, and what's done.</p>
+<div class="states">
+<span class="chip run"><span class="dot"></span>Running 2m</span>
+<span class="chip wait"><span class="dot"></span>Needs your decision</span>
+<span class="chip wait"><span class="dot"></span>Asked you a question</span>
+<span class="chip done"><span class="dot"></span>Finished 4m</span>
+</div>
+<button class="copy bigcopy" data-copy type="button">Copy the master prompt</button>
+
+<h2>How to use it</h2>
+<ol class="how">
+<li>Make an empty folder and open Claude Code in it: <code>mkdir task-dashboard &amp;&amp; cd task-dashboard &amp;&amp; claude</code></li>
+<li>Copy the prompt below and paste it in.</li>
+<li>Answer its six setup questions (where your tasks live, which project folders, how much a chat may do on its own).</li>
+<li>Check its one-screen plan and say <code>go</code>. It builds one feature at a time and shows you each one working in a browser.</li>
+</ol>
+<div class="note"><b>Works with any task list.</b> It keeps its own list by default, or connects to ClickUp, Linear, Notion,
+Todoist, GitHub Issues or Jira. Everything runs on your own computer.</div>
+
+<h2>What it builds</h2>
+<p class="sub">Twelve features, in the order Claude builds them. Numbers 05 and 06 are the point of the whole thing.</p>
+<div class="grid">
+<div class="card"><div class="n">01</div><h3>Task list</h3><p>Every task in a table, a board or a sessions view, with badges for its chats: running, waiting on you.</p></div>
+<div class="card"><div class="n">02</div><h3>Task page</h3><p>The task on the left, its Claude chats under it, the open chat on the right.</p></div>
+<div class="card"><div class="n">03</div><h3>Chat</h3><p>Talk to Claude Code from the page. Replies stream in, tool calls fold into one line, and you can queue, stop or attach.</p></div>
+<div class="card"><div class="n">04</div><h3>Task context in every chat</h3><p>A short standing note on every turn, and the task&#x27;s details sent once, so Claude always knows what it&#x27;s on.</p></div>
+<div class="card key"><div class="n">05</div><h3>Chat states: what&#x27;s running, what&#x27;s waiting on me, what&#x27;s done</h3><p>Running comes from the server, never a guess. A finished reply waits on you until you mark it read.</p></div>
+<div class="card key"><div class="n">06</div><h3>Waiting-on-you view and Queue mode</h3><p>Every chat waiting on you in one rail, and a keyboard pass through your day: j, k, w, e.</p></div>
+<div class="card"><div class="n">07</div><h3>Each chat keeps a checklist: decisions vs to-dos</h3><p>Claude keeps a task list per chat. Items that need you are marked as decisions and show up on top.</p></div>
+<div class="card"><div class="n">08</div><h3>Chats can look at their siblings (read-only)</h3><p>A chat can read what the other chats on the same task already did, through four read-only routes.</p></div>
+<div class="card"><div class="n">09</div><h3>File other sessions under a task</h3><p>Sessions started in a terminal or by a background job show up under the right task.</p></div>
+<div class="card"><div class="n">10</div><h3>Files and deliverables</h3><p>Open and Show-in-folder buttons on every file Claude makes, and a Files section per task.</p></div>
+<div class="card"><div class="n">11</div><h3>Long jobs that outlive a chat</h3><p>Hour-long work runs in tmux or screen, with a watchdog that restarts it and flags questions.</p></div>
+<div class="card"><div class="n">12</div><h3>Phone pings (optional)</h3><p>A notification when a long job asks you something or finishes.</p></div>
+</div>
+
+<h2>The master prompt</h2>
+<p class="sub">About 3,840 words. Paste all of it.</p>
+<div class="promptwrap">
+<div class="promptbar"><span class="label">Master prompt</span><button class="copy" data-copy type="button">Copy</button></div>
+<pre class="prompt" id="prompt-text"># Build me a Claude Code task dashboard
+
+I run a lot of Claude Code sessions at once, and I lose track of them: which ones are still working, which ones finished, which ones are sitting there waiting for my answer, and which task each one was even about. Build me a small web app on my own computer that fixes this. Every task I&#x27;m working on gets its own Claude Code chats, and one screen tells me what&#x27;s running, what&#x27;s waiting on me, and what&#x27;s done.
+
+Below is the spec: how to work with me, the setup questions, the architecture, then the features in the order to build them. Treat it as the source of truth. Where it says &quot;ask me&quot;, ask. Where it gives a default, use it unless I say otherwise.
+
+## How to work with me on this
+
+1. Before any code, ask me the questions in &quot;Step 0&quot; in ONE message, then wait for my answers.
+2. Then show me a one-screen plan (phases, stack, folder layout) and wait for &quot;go&quot;.
+3. Build one phase at a time, in the order of the features below. Every phase ends with proof: start the app, open the page in a browser, take a screenshot, look at it, fix what&#x27;s off, and only then tell me it&#x27;s done. &quot;It compiles&quot; is not done.
+4. Keep a short `BUILD_LOG.md` in the project: what each phase did, how you tested it, what&#x27;s still open.
+5. Keys and tokens live in `.env`, which is in `.gitignore`. Never print one, never commit one, never put one in the page&#x27;s code.
+6. If part of this spec doesn&#x27;t fit my setup, say what you&#x27;d change and why in one short paragraph before you change it.
+
+## Step 0: ask me these first
+
+1. **Where do my tasks live?**
+   A) The app keeps its own task list in a local SQLite file. (Default. Fastest to start.)
+   B) A tool I already use: ClickUp, Linear, Notion, Todoist, GitHub Issues, Jira or another. Then ask which one, which list or project, and tell me to put its API key in `.env`. Only the bridge talks to that tool&#x27;s API, never the page. Read tasks live from the tool; don&#x27;t keep a second copy that can drift.
+2. **Which folders hold my projects?** A chat always runs inside one of them. The first one is the default. The app refuses any folder that isn&#x27;t on this list.
+3. **How much may a chat do without asking?** A chat started from the page runs headless, so it can&#x27;t stop mid-run to ask for permission. Pick one:
+   A) Careful: `--permission-mode acceptEdits` plus a list of allowed tools I name (for example `Bash(git:*) Bash(npm:*) Read Edit Write`). (Default.)
+   B) Full: `--permission-mode bypassPermissions`. Claude can run any command in that folder. Only if I say so.
+4. **How do I pay for Claude Code?** A subscription login, or an API key? (If a subscription: the bridge removes `ANTHROPIC_API_KEY` from each chat&#x27;s environment, so chats use my login and don&#x27;t bill an API key by accident.)
+5. **Mac, Linux or Windows (WSL)?** And do I have `tmux` or GNU `screen`? (Needed for long jobs, feature 11.)
+6. **Do I want my phone pinged when something needs me?** (Optional, feature 12. If yes, ask which service: ntfy, Pushover, Telegram, Slack or plain email.)
+
+## Architecture
+
+Three parts, all on my machine:
+
+- **The bridge.** A small local server (Node or Python, your call; tell me which and why) that listens on `127.0.0.1` only. It is the ONLY thing that starts `claude`, and the only thing that reads Claude Code&#x27;s files.
+- **The page.** A web app (Vite + React + TypeScript unless I say otherwise) that only ever talks to the bridge.
+- **The store.** One SQLite file the bridge owns. It holds pointers, never conversation text: the conversation stays in Claude Code&#x27;s own transcript files.
+
+Security basics, from the first commit:
+- Bind to `127.0.0.1`, never `0.0.0.0`.
+- At startup the bridge makes a random owner token, saves it to a file only I can read (`chmod 600`), and the page sends it on every call. Refuse calls without it, and refuse browser calls whose `Origin` isn&#x27;t the page&#x27;s own. Without this, any website I visit could drive my Claude.
+- Chats get their own narrow tokens (feature 8), never the owner token.
+- `GET /health` (no token) returns `{ok, version, features: [...]}`. The page turns a feature&#x27;s buttons on only when the bridge lists it, and when the bridge is down it greys them out with &quot;Start the bridge: &lt;command&gt;&quot; instead of throwing errors.
+
+### How Claude runs (the heart of it)
+
+- **A chat is one Claude Code session id.** A new chat gets a UUID from the bridge. Every message is ONE new process that ends when Claude&#x27;s turn ends; the transcript on disk is the memory, so nothing hangs around between messages:
+  - first message: `claude -p --session-id &lt;uuid&gt; --output-format stream-json --verbose --include-partial-messages --permission-mode &lt;mode&gt; --append-system-prompt &quot;&lt;standing note&gt;&quot;`
+  - every later message: the same, with `--resume &lt;session id&gt;` instead of `--session-id`.
+  - Send only the NEW message, over stdin (not as an argument: long messages and quotes break arguments). `--resume` reloads the history itself.
+  - The working directory is the task&#x27;s project folder for a new chat, and the chat&#x27;s stored folder on a resume (a resume must run where the session was born, or Claude can&#x27;t find it).
+- **Stream it.** `stream-json` prints one JSON event per line. The bridge forwards events to the page over a WebSocket (or Server-Sent Events) and the page shows text as it arrives. Fold tool calls into a short activity line.
+- **Turns survive a bridge restart.** Start each turn detached, writing its output to a per-turn folder (`meta.json` + `out.ndjson`). A restarted bridge finds turns that are still running and adopts them again, so restarting the bridge never kills a chat.
+- **The transcript is the history.** Claude Code saves each session to `~/.claude/projects/&lt;encoded folder&gt;/&lt;session id&gt;.jsonl` (under `$CLAUDE_CONFIG_DIR` if that is set). Find a chat&#x27;s file by globbing `*/&lt;session id&gt;.jsonl`; don&#x27;t rebuild the folder name yourself. The page draws history from this file, so a session started in a terminal can be shown too.
+- **Clean environment for every turn.** Pass PATH, HOME and what&#x27;s needed, plus the chat&#x27;s own token (feature 8). Remove `ANTHROPIC_API_KEY` if I said subscription in Step 0.
+- **MCP servers that need a browser login hang a headless turn.** Run turns with `--strict-mcp-config --mcp-config &lt;file&gt;` listing only local (stdio) MCP servers I approve.
+- **Limits.** At most N turns at once (default 6; scale it to free memory). Over the limit, a message waits in line with a plain reason (&quot;4 chats are running; this one starts next&quot;). A turn idle for 100 minutes, or running for 180, is stopped and marked &quot;timed out&quot;.
+- **When a resume fails** (stderr says &quot;No conversation found&quot;), mark the chat read-only with that reason instead of silently starting a new conversation.
+
+### The store (SQLite)
+
+- `sessions`: `session_id` (unique), `task_id`, `cwd`, `title`, `title_source`, `turn_count`, `last_activity`, `last_turn_started_at`, `last_turn_ended_at`, `last_turn_outcome` (`done`, `error`, `timed_out`, `stopped`, `resume_failed`), `marked_read_at`, `come_back_at`, `hidden_at`, `forked_from`, `created_at`.
+- Create the row when the CLI announces the session id and the transcript file exists. Fill title and turn count from the transcript (a title set with `/rename` first, then Claude&#x27;s own summary title, then my first message).
+- `tasks` (only if I picked 1A): `id`, `name`, `status`, `due`, `notes`, `project_folder`, `starred_on`, `created_at`.
+
+## Features, in build order
+
+### 1. Task list
+
+The home page. One row per task: name, status, due date, and its chat badges (how many chats, one running, how many waiting on me). Three views with a toggle that&#x27;s remembered: **Table** (default; group by None, Status or Due date: Overdue, Today, Tomorrow, This week, Later, No date), **Board** (one column per status, drag a card to change its status) and **Sessions** (every chat on every task, see feature 6). Edit name, status and due date in place; every edit shows instantly and rolls back with a message if the save fails. A row can expand to show its chats and open one on top of the list. A &quot;+ New task&quot; button opens a small form: name, project folder, status, due date, notes. A star means &quot;has to be done today&quot;: starred tasks sort first everywhere, and a star from an earlier day turns amber with &quot;since &lt;day&gt;&quot; and a &quot;Keep for today&quot; button.
+
+### 2. Task page
+
+The task itself (name, status, due date, notes, checklists, all editable in place), its chats (title, last activity, state chip) and a &quot;New chat&quot; button that asks which project folder to run in. The chat opens in a resizable side panel (also on `Cmd+J`). The URL holds the task id, so a refresh or a link reopens the same task.
+
+### 3. Chat
+
+- Claude&#x27;s replies drawn as real markdown (headings, lists, tables, code with a copy button), streaming in live, with a LIVE pulse while the turn runs and &quot;Running for 2m 14s&quot;.
+- Tool calls folded: a run of tool calls between two messages becomes ONE line (&quot;Ran 3 commands, edited 2 files&quot;). Click it to see each call, its input and its output.
+- Composer: Enter sends, Shift+Enter adds a line. Guard against double sends: a second Enter while the first send is still starting does nothing.
+- **While a turn runs:** sending queues ONE follow-up message, shown as &quot;queued&quot;, which starts when the turn ends (however it ended) and survives a bridge restart. &quot;Send now&quot; = stop the running turn, then send.
+- **Stop:** shown only while the bridge lists the chat as running. SIGTERM, then SIGKILL after 5 seconds. If nothing was running, say so; never pretend it stopped something.
+- **Attach files:** upload into a dated folder with a random prefix (at most 10 files, 25 MB each) and put their absolute paths in the message; Claude reads them with its Read tool.
+- Rename and hide a chat. Hiding never deletes the transcript.
+
+### 4. Task context in every chat
+
+Two layers, so Claude always knows which task it&#x27;s on without me repeating it:
+
+**a) A short standing note on every turn**, passed with `--append-system-prompt`. It lives in the system prompt, so it survives long-conversation compaction. Keep it under 1,200 characters, in one editable file (`standing_note.md`), with a test that checks the length. It says:
+- You&#x27;re a Claude Code chat filed on one task in my dashboard; I see only your replies.
+- Each message is a new process that ends with your reply: anything still running in the background stops soon after. Work longer than about an hour goes in its own tmux or screen job (feature 11), filed under this task.
+- When you make a file for me, write its absolute path in backticks.
+- Keep a task list (feature 7). When you need a decision, head it `DECISION 1 of N`, give the options with what each leads to, give your recommendation, and put the question LAST.
+
+**b) A `[TASK CONTEXT]` block, sent once**, put in front of my message: the task&#x27;s name, id, status, due date, project, the first 2,000 characters of its notes, its checklists, its last 5 comments if my task tool has comments, and the read-only routes from feature 8 (with the env variable that holds the token, never the token itself). The page folds this block into a small chip so my own words stay on top. The bridge decides when to send it by reading the transcript, with no database column. The first rule that applies wins:
+1. My message is a slash command: nothing.
+2. A new chat: the block.
+3. I pressed &quot;Refresh task context&quot;: an updated `[TASK UPDATE]` block.
+4. The transcript has no block yet, or its last block names a different task: the block.
+5. Otherwise: nothing.
+
+### 5. Chat states: what&#x27;s running, what&#x27;s waiting on me, what&#x27;s done
+
+This is the feature I care about most. The bridge is the only source of truth for what&#x27;s running; the page never guesses.
+
+- **Running:** the session is in the bridge&#x27;s list of live turns (`GET /turns`, also pushed over the socket on every change). If the page&#x27;s copy of that list is older than 25 seconds, show &quot;unknown&quot;, never a guessed &quot;not running&quot;.
+- **Waiting on you:** the last turn ended, I didn&#x27;t stop it myself, and it ended after my last &quot;Mark read&quot;. Errors and timeouts wait on me too. Show what kind of waiting, read from the end of the transcript:
+
+  | Chip | When |
+  |---|---|
+  | **needs your decision** | the chat&#x27;s checklist (feature 7) has an open decision, or the last reply has a line like `DECISION 1 of 2` |
+  | **asked you a question** | the last reply ends with &quot;?&quot; once trailing markup is trimmed |
+  | **finished 4m** | anything else that ended normally |
+  | **error 12m** | the turn failed; show the last error line |
+  | **timed out** / **stopped unexpectedly** | the turn hit a limit, or started, never reported an end, and nothing has run for 60 seconds |
+
+- **Idle:** everything else (I&#x27;ve read it, or it never ran).
+- **My markers.** Mark read (`e`, plus a two-press &quot;Mark all read&quot;), **Come back to** (`c`: parks it in its own &quot;Come back to N&quot; group) and **Hide from queue**, each with an 8-second Undo. A marker is NEVER cleared. It counts only while it&#x27;s newer than the last turn&#x27;s start and end, so a new reply brings the chat back to &quot;Waiting on you&quot; on its own.
+- **Order:** starred tasks first, then decisions, then questions, then the rest, newest first.
+- **Background work:** if Claude answered but left something running, say &quot;Answered at 3:04 PM. Still working in the background&quot;, and turn the LIVE badge into &quot;background&quot;.
+- Write `stateOf(session, liveTurns, now)` and `waitKindOf(lastReply)` as small, pure, tested functions. Every badge in the app calls them, never its own copy of the rule.
+
+### 6. Waiting-on-you view and Queue mode
+
+**Sessions view:** a left rail of every chat across every task, grouped as **Waiting on you N**, **Running**, **Come back to N**, then the rest, with filters (Starred, Last 24h, Running now, Closed). Click a chat to open it on the right with the composer focused. This is the screen I&#x27;ll keep open.
+
+**Queue mode,** for working through my day: the tasks in the status I&#x27;m actively working on (ask me which status that is), in an order frozen for this pass, numbered and ticked off as I visit them. A bar says &quot;3 of 12, 9 to go&quot; and &quot;2 waiting on you&quot;. Keys:
+
+| Key | Does |
+|---|---|
+| `j` / `k` | next / previous task |
+| `w` | next chat that&#x27;s waiting on me |
+| `e` | mark read |
+| `c` | come back to |
+| Cmd+Shift+Enter | send my reply, then go to the next task |
+
+&quot;Next&quot; is smart: it jumps to the next task with a waiting chat (starred first, then the one that&#x27;s waited longest).
+
+### 7. Each chat keeps a checklist: decisions vs to-dos
+
+Every chat keeps its own short checklist, and the dashboard shows it in a panel next to the chat:
+- In the standing note (feature 4), tell Claude: &quot;Before your first real step, write what&#x27;s left as a task list with the task tools (TaskCreate/TaskUpdate; TodoWrite on older Claude Code). One item per thing I may need to act on. An item that waits on me gets a subject starting `Decision:` and `metadata: {kind: &quot;decision&quot;}`; everything else gets `metadata: {kind: &quot;todo&quot;}`. Before your final reply, no item may still be in progress.&quot;
+- The panel has four bands: **Needs your decision**, **In progress**, **Still to do**, **Done**. A &quot;Tasks&quot; button in the chat header shows the count of open decisions. &quot;Reply about this&quot; puts a line about that item in my composer and never sends it.
+- Where the list comes from, in this order: Claude Code&#x27;s own task files for that session (look under `~/.claude/tasks/&lt;session id&gt;/`; check what your installed version writes there before relying on it); else the `TaskCreate`/`TaskUpdate`/`TodoWrite` tool calls in the transcript; else a markdown checklist (`- [ ] ...`) in the newest reply.
+- Sorting: completed is Done; kind &quot;decision&quot; or a subject starting &quot;Decision:&quot; is a decision; in progress is In progress; everything else is Still to do.
+- Refresh every 6 seconds while the panel is open and the chat runs, 30 seconds while open, 60 while closed.
+- If the task tools are missing in headless mode, start turns with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in the environment. Open decisions feed feature 5&#x27;s &quot;needs your decision&quot;.
+
+### 8. Chats can look at their siblings (read-only)
+
+A chat often needs to know what other chats on the same task already did. At spawn, the bridge makes a random token for that one turn, keeps only its SHA-256 tied to the chat&#x27;s task, and passes the token to the turn as an environment variable. It dies when the turn ends. The task comes from the token, never from a parameter. Four read-only routes accept it:
+- `GET /project/siblings`: the task, its parent and related tasks, each with status, due date, chat count and when it was last worked on, with `&quot;self&quot;: true` on the chat&#x27;s own task.
+- `GET /project/sessions?task_id=...`: the chats on one of those tasks (title, when, turns, state).
+- `GET /project/transcript?session_id=...`: one chat&#x27;s conversation, folded to what was said and what was done.
+- `GET /project/search?q=...`: text search across this project&#x27;s chats only.
+
+Every route answers `{&quot;ok&quot;: true, ..., &quot;reason&quot;: &quot;none&quot;}` when there&#x27;s genuinely nothing to report, and an HTTP error when the call failed, so a chat never mistakes a failure for &quot;nothing happened&quot;. Explain the routes in the task context block, and tell Claude to hand long transcript reading to a subagent so its own context stays clean. Owner-only routes (settings, opening files, jobs) refuse chat tokens.
+
+### 9. File other sessions under a task
+
+Work also happens outside the page:
+- `POST /project/child_session {session_id, title}` (chat token): files a session the chat itself just started (a long job) under the same task. Insert-only: it never moves a session filed elsewhere. It answers &quot;try again in a few seconds&quot; until the transcript exists, and refuses a session started more than a minute before the turn began.
+- Gotcha to handle: a `claude` started from inside another Claude session inherits `CLAUDE_CODE_CHILD_SESSION`, which turns transcript saving off, so it can never be resumed or filed. Start children with a clean environment (`env -i` plus PATH and HOME).
+- An &quot;Add a session&quot; button on the task page: paste a session id, or pick from recent transcripts in `~/.claude/projects`. A filed session shows with the same states, and I can keep talking to it (`--resume`).
+
+### 10. Files and deliverables
+
+- A reply whose inline code or bold text is exactly an absolute path that exists gets two buttons: **Open** and **Show in folder**. Check the path on the symlink-resolved location, and only inside my project folders. Documents open in their app, code opens in my editor, and anything that could run (scripts, apps) gets Show in folder only.
+- Each task has a Files section. A chat can attach a deliverable to the task through a bridge route (copied into the task&#x27;s folder, or uploaded to my task tool if it supports attachments, then read back).
+
+### 11. Long jobs that outlive a chat
+
+A chat&#x27;s process ends with its reply, so anything longer than about an hour runs on its own:
+- The chat writes a small launcher script and starts it in a detached `tmux` or `screen` session, with `claude -p ... --session-id &lt;new uuid&gt;` inside, and files that session under the task (feature 9).
+- Each job keeps a ledger file with a `## WAITING ON ME` section (questions only), a `TASK: &lt;id&gt;` line that ties it to its task, and a final line `STATUS: DONE`. At a hand-off it starts its own successor; it never parks &quot;start the next one?&quot; as a question.
+- A watchdog (cron, launchd or a systemd timer, every 10 minutes, outside every Claude session) reads a registry of jobs. It starts a successor that never started, restarts a dead or stuck job a few times, then flags it.
+- A &quot;Jobs&quot; panel shows each job: running, waiting on me, stalled, done.
+
+### 12. Phone pings (optional)
+
+The watchdog (not the bridge) sends one short notification when a job asks me something or finishes, through the service from Step 0. At most 6 an hour, and a &quot;pings failing since &lt;time&gt;&quot; line on the dashboard if sending breaks.
+
+### Nice to have, after the rest works
+
+- **Fork a chat:** `--resume &lt;id&gt; --fork-session --session-id &lt;new uuid&gt;`, to try another direction and keep the original. Show the copy nested under the original as &quot;copy of ...&quot;.
+- **Explain this reply** (`x`): a cheap, separate one-shot run with no tools (`claude -p --tools &quot;&quot; --no-session-persistence`) that turns a long reply into a short catch-up.
+- **Context meter:** tokens used at the last reply; show &quot;unknown&quot;, never 0.
+- **Time on task:** count time on each task page only while I was active in the last 5 minutes.
+- **Tab title:** `(3) Tasks` when 3 chats are waiting on me.
+
+## Done means
+
+Run this checklist yourself in a real browser, with screenshots in `BUILD_LOG.md`:
+1. Create a task, open it, start a chat, ask something small: the reply streams in; the chat shows Running, then &quot;Waiting on you: finished&quot;.
+2. Mark it read: it goes Idle. Send another message: it comes back to &quot;Waiting on you&quot; by itself when the reply ends.
+3. Ask it to put one decision on its checklist and ask me about it: the chip says &quot;needs your decision&quot;, the checklist panel shows it under Needs your decision, and the Sessions view lists it first.
+4. Send a message while it&#x27;s running: it shows &quot;queued&quot;, then runs. Press Stop mid-run: it stops within 5 seconds, and the next message still resumes the same session.
+5. Restart the bridge while a chat is running: the chat keeps going and the page shows it again.
+6. Start a session in a terminal, file it with &quot;Add a session&quot;: it shows with its history, and I can reply to it.
+7. Walk Queue mode with `j`, `w`, `e` and Cmd+Shift+Enter.
+8. The bridge refuses a call without the owner token, and a browser call from another origin; a chat token can read the four project routes and nothing else.
+9. Narrow the window to phone width: the task list and the Sessions view are still usable.
+
+When all nine pass, tell me the one command that starts everything each morning, and how to add a project folder later.
+</pre>
+</div>
+
+<footer>Free to use and change. Also on GitHub: <a href="https://github.com/christianjohnston-ai/claude-task-dashboard">github.com/christianjohnston-ai/claude-task-dashboard</a>.<br>
+Not affiliated with or endorsed by Anthropic. Claude and Claude Code are products of Anthropic.</footer>
+</main>
+<script>
+(function(){
+  var src=document.getElementById('prompt-text');
+  function copy(btn){
+    var text=src.textContent;
+    function ok(){var o=btn.textContent;btn.textContent='Copied';btn.classList.add('ok');setTimeout(function(){btn.textContent=o;btn.classList.remove('ok')},1800)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,function(){fallback(text);ok()})}
+    else{fallback(text);ok()}
+  }
+  function fallback(text){
+    var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';
+    document.body.appendChild(t);t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}
+    document.body.removeChild(t);
+  }
+  var bs=document.querySelectorAll('[data-copy]');for(var i=0;i<bs.length;i++){bs[i].addEventListener('click',function(){copy(this)})}
+})();
+</script>
+</body>
+</html>
