@@ -1,14 +1,125 @@
-# Claude Code Task Dashboard: the master prompt
+# Build your Claude Code dashboard around one question: what is the next session that needs me?
 
-One prompt that has Claude Code build you a task dashboard: every task gets its own Claude Code chats, and one screen
-tells you which chats are running, which are waiting on your answer, and which are done.
+I run a lot of Claude Code sessions at once, and every time I switch back to one I lose a few minutes working out where
+it was. This repo has three ways to fix that, from two minutes to a full dashboard. The page has a Copy button for each:
+https://christianjohnston-ai.github.io/claude-task-dashboard/
 
-**Easiest way to copy it:** https://christianjohnston-ai.github.io/claude-task-dashboard/
+## Level 0: two minutes, no app
 
-## How to use it
+Paste [CLAUDE_MD_BLOCK.md](CLAUDE_MD_BLOCK.md) at the end of your project's `CLAUDE.md` (or `~/.claude/CLAUDE.md` for
+every project), then start a new session. Every reply that finishes a piece of work ends with a comeback block (what
+happened, next steps, open items), and every decision comes as a card (the question, each option and what it leads to,
+a recommendation, the context).
+
+````text
+## Comeback and decision cards
+
+I run several sessions at once and come back to this one cold. When a reply finishes a piece of work, or stops because you need me, end it with this block. Skip it for a quick answer to a quick question.
+
+COMEBACK
+Done: what happened, in one or two plain lines.
+Next: the next steps, in order.
+Open: what is still open, or "none".
+
+When you need a decision from me, write it as a card after the COMEBACK block, one card per question:
+
+DECISION 1 of 2: the question, in one sentence.
+A) the first option: what happens if I pick it.
+B) the second option: what happens if I pick it.
+Recommend: A, because why. Trade-off: what I give up.
+Context: what I need to know to decide without scrolling up or asking you.
+
+Start those lines with exactly these words (COMEBACK, Done:, Next:, Open:, DECISION, Recommend:, Context:) and no other formatting, so my dashboard can read them.
+````
+
+## Level 1: the session queue, about 10 minutes
+
+A small page on your computer that reads Claude Code's own session files and shows which session needs you next: the
+ones waiting on you first, then running, then idle, each with its comeback card, its open decisions and a button that
+copies the resume command. It only reads your sessions, and it needs no API key or setup.
+
+1. Make an empty folder and open Claude Code in it: `mkdir session-queue && cd session-queue && claude`
+2. Paste the whole prompt from [START_HERE.md](START_HERE.md).
+3. It builds the page, opens it in your browser, and checks three of your sessions against their files with you.
+
+````text
+# Build me a Claude Code session queue
+
+I run several Claude Code sessions at once, and every time I switch back to one I lose minutes working out what it was doing. Build me one small local page that answers three questions: which session needs me next, what it needs me to decide, and what happened while I was away. This folder is empty. Build it here, small enough to finish tonight.
+
+## Rules
+
+- Read-only on Claude Code: never write, move or delete anything under `~/.claude` or `$CLAUDE_CONFIG_DIR`. The app keeps its own files (cache, Done marks) in this folder. Keep everything you make while building in this folder too, scratch scripts and test output included (nothing in `/tmp`).
+- Nothing to configure, no API key. One server file plus one `index.html` with its CSS and JS inside. Check `node --version` and `python3 --version` (Windows: `py --version`), use what's there, standard library only, no installs.
+- Listen on `127.0.0.1` only. Refuse requests whose Host header isn't `127.0.0.1:<port>` or `localhost:<port>`, accept POSTs only with the header `X-Queue: 1`, send no CORS headers.
+- Mac, Linux and Windows: build paths with the language's path functions.
+
+## Where the sessions are
+
+Transcripts are `~/.claude/projects/<folder>/<session-id>.jsonl` (Windows: `%USERPROFILE%\.claude\projects`), or `$CLAUDE_CONFIG_DIR/projects` when that variable is set. Each top-level `.jsonl` is one session and its name is the session id. Skip the `<session-id>/subagents/` folders, but count their newest change time as activity for the parent. The same id can sit in two folders (a symlinked path): keep the newest file. Files can be hundreds of MB, so read only files changed in the last 7 days ("Show older": 30), read the last 2 MB for state and the first 64 KB once for the folder and first message, and cache each file's result by path, size and change time.
+
+Before writing the parser, inspect three of my transcripts with a script that prints only each line's `type`, its keys and the content block types. Never print whole lines: they hold my conversations. What you should find (check it, versions differ):
+
+- One JSON object per line. Only `type` `user` and `assistant` matter for state. Skip lines where `isMeta`, `isSidechain` or `isCompactSummary` is true.
+- An assistant line has `message.content`, usually one block (`text`, `thinking` or `tool_use`), and `message.stop_reason`. One reply spans several lines.
+- A user line is a tool result (a `tool_result` block) or a real message (a string, or `text` blocks). A message starting `[Request interrupted by user` means I stopped it.
+- `timestamp` (ISO, UTC) and `cwd` are on user and assistant lines.
+- Title: the newest `custom-title` line (`customTitle`), else the newest `ai-title` (`aiTitle`), else my first message cut to 80 characters.
+- `entrypoint` is `cli` in a terminal and contains `sdk` for `claude -p` runs started by scripts.
+
+## Waiting, running, idle
+
+Take the newest user or assistant line that isn't skipped:
+
+1. An assistant line whose `stop_reason` is set and isn't `tool_use`, or that has `isApiErrorMessage`: the turn ended. **Waiting on you** since its timestamp, unless I pressed Done after that, or it ended over 3 days ago (then idle).
+2. My message starting `[Request interrupted by user`: **idle**.
+3. Anything else: a turn is in progress. Activity = newest change time of the file and its subagents folder. Under 10 minutes ago: **running**. 10 minutes to 24 hours: **waiting on you**, chip "quiet 25m, may need permission". Older: **idle**.
+
+Order: waiting first, longest wait at the top, then running, then idle (newest last turn first, showing that same time; file times can change without a new turn). Waiting chips: "decision" (an open decision card), "question" (the reply ends with "?"), "error", "quiet", else "finished". Headless runs (`entrypoint` contains `sdk`) sit behind a toggle that says how many are hidden. Write `stateOf()` as a small pure function, with tests built from fake lines.
+
+## Comeback and decision cards
+
+For each waiting session, show what its last turn did:
+
+- If I put the comeback block in my CLAUDE.md, the last reply ends like this. Parse it, matching the words at line start and ignoring `*`, `#`, `>` and code fences:
+```
+COMEBACK
+Done: what happened.
+Next: the next steps.
+Open: what is still open, or none.
+
+DECISION 1 of 2: the question.
+A) option: what happens if I pick it.
+B) option: what happens if I pick it.
+Recommend: A, because why. Trade-off: what I give up.
+Context: what I need to know to decide.
+```
+- No COMEBACK block: write one with a cheap one-shot call, input over stdin:
+  `claude -p --model haiku --tools "" --no-session-persistence --strict-mcp-config --disable-slash-commands --setting-sources "" --system-prompt "<instruction>" --output-format json`
+  Check these flags in `claude --help` once, yourself, while you build, and write the list into the server. Don't read `--help` from the app: read through a pipe its output gets cut short. Never run a summary without `--no-session-persistence`; if a call fails with `error: unknown option '--x'`, drop only that flag and retry (drop `--model` if haiku fails). The trimming flags keep each call tiny. The instruction: reply only with the COMEBACK block, plus a DECISION card for each choice the reply asks me to make. A choice Claude already made is not a decision. Make a DECISION card only when the reply asks me to choose, approve or answer something before work can go on; choices Claude reports having made go under Done. Most replies need none. Give a Trade-off only when there is a recommendation. Copy a recommendation only if the reply gave one, otherwise write `Recommend: none stated`; on summary cards, label the Recommend line "suggested by the summary". Send my last message (first 2,000 characters), Claude's reply text from that turn (last 6,000) and the tools it used with counts. Run it from a cache folder in this project, with my environment minus every variable starting `CLAUDECODE` or `CLAUDE_CODE_` (keep `CLAUDE_CONFIG_DIR`). `--no-session-persistence` writes no transcript, so it never lands in the queue.
+- Cache each card by session id plus the `uuid` of the turn's last assistant line, in a file here, so a finished turn is summarized once. Summarize waiting sessions automatically, 2 at a time at most; others only when I click "Summarize". Label each card "from the session" or "summary".
+
+## The page
+
+- Header counts ("Waiting on you 4, Running 2, Idle 31"), refreshed every 5 seconds without losing scroll or open rows. Tab title "(4) Queue".
+- One row per session: chip, time waited, title, project folder name, and two buttons. Down to a 390 px wide window every row still shows all of them: wrap the title instead of hiding columns. **Copy resume command**: `cd "<cwd>" && claude --resume <id>` (Windows PowerShell: `cd "<cwd>"; claude --resume <id>`), cwd from the session's first line that has one. **Done** (waiting rows only): Undo for 8 seconds, stored here; a newer turn brings the row back.
+- Click a row to open its comeback card and decision cards: the question in bold, each option with what happens, the recommendation, the context.
+- No transcripts found: say which folder it read and mention `CLAUDE_CONFIG_DIR`.
+
+## Done means
+
+1. Start the server, print the URL, open it in my browser.
+2. Pick three sessions on the page (one waiting, one running if any, one idle) and check each by hand against its transcript: state, wait time, title, folder. Check that two comeback cards match their transcripts. Show me a short table.
+3. Tell me the one command that starts it tomorrow.
+````
+
+## Level 2: the full dashboard
+
+Every task gets its own Claude Code chats, and one screen tells you which chats are running, which are waiting on your
+answer, and which are done.
 
 1. Make an empty folder and open Claude Code in it: `mkdir task-dashboard && cd task-dashboard && claude`
-2. Paste the whole prompt from [PROMPT.md](PROMPT.md) (or from the page above, which has a Copy button).
+2. Paste the whole prompt from [PROMPT.md](PROMPT.md).
 3. Answer its six setup questions: where your tasks live, which project folders, how much a chat may do on its own,
    your OS, and whether you want phone pings.
 4. Check its one-screen plan and say `go`. It builds one feature at a time and shows you each one working in a browser.
@@ -16,24 +127,20 @@ tells you which chats are running, which are waiting on your answer, and which a
 It keeps its own task list by default, or connects to ClickUp, Linear, Notion, Todoist, GitHub Issues or Jira.
 Everything runs on your own computer, on `127.0.0.1`.
 
-## What it builds
+What it builds:
 
-1. **Task list.** Every task in a table, a board or a sessions view, with badges for its chats: running, waiting on you.
-2. **Task page.** The task on the left, its Claude chats under it, the open chat on the right.
-3. **Chat.** Talk to Claude Code from the page. Replies stream in, tool calls fold into one line, and you can queue, stop or attach.
-4. **Task context in every chat.** A short standing note on every turn, and the task's details sent once, so Claude always knows what it's on.
-5. **Chat states: what's running, what's waiting on me, what's done.** Running comes from the server, never a guess. A finished reply waits on you until you mark it read.
-6. **Waiting-on-you view and Queue mode.** Every chat waiting on you in one rail, and a keyboard pass through your day: j, k, w, e.
-7. **Each chat keeps a checklist: decisions vs to-dos.** Claude keeps a task list per chat. Items that need you are marked as decisions and show up on top.
-8. **Chats can look at their siblings (read-only).** A chat can read what the other chats on the same task already did, through four read-only routes.
-9. **File other sessions under a task.** Sessions started in a terminal or by a background job show up under the right task.
-10. **Files and deliverables.** Open and Show-in-folder buttons on every file Claude makes, and a Files section per task.
-11. **Long jobs that outlive a chat.** Hour-long work runs in tmux or screen, with a watchdog that restarts it and flags questions.
-12. **Phone pings (optional).** A notification when a long job asks you something or finishes.
-
-## The prompt
-
-The full text is in [PROMPT.md](PROMPT.md). It is also below, so you can read it here first.
+1. Task list: Every task in a table, a board or a sessions view, with badges for its chats: running, waiting on you.
+2. Task page: The task on the left, its Claude chats under it, the open chat on the right.
+3. Chat: Talk to Claude Code from the page. Replies stream in, tool calls fold into one line, and you can queue, stop or attach.
+4. Task context in every chat: A short standing note on every turn (with the comeback block and the decision cards), and the task's details sent once.
+5. Chat states: what's running, what's waiting on me, what's done: Running comes from the server, never a guess. A finished reply waits on you until you mark it read.
+6. Waiting-on-you view and Queue mode: Every chat waiting on you in one rail, each with its comeback card, and a keyboard pass through your day: j, k, w, e.
+7. Each chat keeps a checklist: decisions vs to-dos: Claude keeps a task list per chat. Items that need you are marked as decisions and show up on top.
+8. Chats can look at their siblings (read-only): A chat can read what the other chats on the same task already did, through four read-only routes.
+9. File other sessions under a task: Sessions started in a terminal or by a background job show up under the right task.
+10. Files and deliverables: Open and Show-in-folder buttons on every file Claude makes, and a Files section per task.
+11. Long jobs that outlive a chat: Hour-long work runs in tmux or screen, with a watchdog that restarts it and flags questions.
+12. Phone pings (optional): A notification when a long job asks you something or finishes.
 
 ````text
 # Build me a Claude Code task dashboard
@@ -127,7 +234,8 @@ Two layers, so Claude always knows which task it's on without me repeating it:
 - You're a Claude Code chat filed on one task in my dashboard; I see only your replies.
 - Each message is a new process that ends with your reply: anything still running in the background stops soon after. Work longer than about an hour goes in its own tmux or screen job (feature 11), filed under this task.
 - When you make a file for me, write its absolute path in backticks.
-- Keep a task list (feature 7). When you need a decision, head it `DECISION 1 of N`, give the options with what each leads to, give your recommendation, and put the question LAST.
+- Keep a task list (feature 7). Write each decision you need from me as a card: `DECISION 1 of N: <question>`, each option with what happens if I pick it, `Recommend:` your pick and the trade-off, `Context:` what I need to decide.
+- When a reply finishes work or stops for me, end it with `COMEBACK`, then `Done:` (one or two lines), `Next:` and `Open:`, before any decision cards.
 
 **b) A `[TASK CONTEXT]` block, sent once**, put in front of my message: the task's name, id, status, due date, project, the first 2,000 characters of its notes, its checklists, its last 5 comments if my task tool has comments, and the read-only routes from feature 8 (with the env variable that holds the token, never the token itself). The page folds this block into a small chip so my own words stay on top. The bridge decides when to send it by reading the transcript, with no database column. The first rule that applies wins:
 1. My message is a slash command: nothing.
@@ -160,6 +268,8 @@ This is the feature I care about most. The bridge is the only source of truth fo
 ### 6. Waiting-on-you view and Queue mode
 
 **Sessions view:** a left rail of every chat across every task, grouped as **Waiting on you N**, **Running**, **Come back to N**, then the rest, with filters (Starred, Last 24h, Running now, Closed). Click a chat to open it on the right with the composer focused. This is the screen I'll keep open.
+
+**Comeback card:** every chat that waits on me shows a card above its messages, so I know where it stands before I read anything: what happened (one or two lines), the next steps, the open items, and its open decisions drawn as cards (the question, each option with what happens, the recommendation, the context). Take it from the `COMEBACK` block and `DECISION` cards at the end of the last reply when they're there (feature 4). Otherwise write it with a cheap, separate one-shot run with no tools that saves no transcript (`claude -p --model haiku --tools "" --no-session-persistence --strict-mcp-config --disable-slash-commands --setting-sources "" --system-prompt "<instruction>"`; the last four flags skip my CLAUDE.md, skills and MCP servers, which keeps each call tiny; check them in `claude --help` once while you build and hard-code the list, because `--help` read through a pipe gets cut short, and never run a summary without `--no-session-persistence`), and cache it per finished turn so each turn is summarized once. A choice the chat already made is not a decision: draw a decision card only when the reply asks me to choose, approve or answer something before work can go on (most replies need none); if the reply gave no recommendation, write `Recommend: none stated`, and label a summary's Recommend line "suggested by the summary". `x` makes one on demand for any chat. Show the card in the Sessions view and in Queue mode.
 
 **Queue mode,** for working through my day: the tasks in the status I'm actively working on (ask me which status that is), in an order frozen for this pass, numbered and ticked off as I visit them. A bar says "3 of 12, 9 to go" and "2 waiting on you". Keys:
 
@@ -220,7 +330,6 @@ The watchdog (not the bridge) sends one short notification when a job asks me so
 ### Nice to have, after the rest works
 
 - **Fork a chat:** `--resume <id> --fork-session --session-id <new uuid>`, to try another direction and keep the original. Show the copy nested under the original as "copy of ...".
-- **Explain this reply** (`x`): a cheap, separate one-shot run with no tools (`claude -p --tools "" --no-session-persistence`) that turns a long reply into a short catch-up.
 - **Context meter:** tokens used at the last reply; show "unknown", never 0.
 - **Time on task:** count time on each task page only while I was active in the last 5 minutes.
 - **Tab title:** `(3) Tasks` when 3 chats are waiting on me.
@@ -241,8 +350,27 @@ Run this checklist yourself in a real browser, with screenshots in `BUILD_LOG.md
 When all nine pass, tell me the one command that starts everything each morning, and how to add a project folder later.
 ````
 
+## If something breaks
+
+- It finds no sessions: Claude Code keeps them in `~/.claude/projects` (Windows: `C:\Users\<you>\.claude\projects`),
+  or in `$CLAUDE_CONFIG_DIR/projects` if you set that variable.
+- On Windows the resume command is for PowerShell. If you run Claude Code inside WSL, run the queue there too.
+- The queue's summaries use a little of your Claude usage: one short call to the smallest model per finished turn that
+  doesn't already end with a comeback block, kept so no turn is summarized twice.
+- Almost every session says "Waiting on you" (54 on my test Mac at first): press Done on the ones you've handled; a newer
+  turn brings them back. Sessions started by scripts with `claude -p` sit behind "Show headless runs".
+- A folder ending in `-queue-claude-run` appears in your sessions folder: a summary call saved its own transcript. The
+  prompt says to always pass `--no-session-persistence` and never read `claude --help` from the app (read through a pipe
+  it gets cut short). Delete that folder and ask Claude to check the summary command.
+- `error: unknown option '--...'`: your Claude Code is older than one of the summary flags; the queue drops only that
+  flag and retries. Updating Claude Code fixes it.
+- A Recommend line says "suggested by the summary": the session gave no recommendation and the small model guessed.
+- `404 (Not Found)` in the browser console: the page has no tab icon. Harmless.
+
 ## License
 
 MIT. Free to use and change.
+
+Made by Christian Johnston (@christianjohnston.ai). Checked December 20, 2026.
 
 Not affiliated with or endorsed by Anthropic. Claude and Claude Code are products of Anthropic.

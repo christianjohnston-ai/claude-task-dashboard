@@ -89,7 +89,8 @@ Two layers, so Claude always knows which task it's on without me repeating it:
 - You're a Claude Code chat filed on one task in my dashboard; I see only your replies.
 - Each message is a new process that ends with your reply: anything still running in the background stops soon after. Work longer than about an hour goes in its own tmux or screen job (feature 11), filed under this task.
 - When you make a file for me, write its absolute path in backticks.
-- Keep a task list (feature 7). When you need a decision, head it `DECISION 1 of N`, give the options with what each leads to, give your recommendation, and put the question LAST.
+- Keep a task list (feature 7). Write each decision you need from me as a card: `DECISION 1 of N: <question>`, each option with what happens if I pick it, `Recommend:` your pick and the trade-off, `Context:` what I need to decide.
+- When a reply finishes work or stops for me, end it with `COMEBACK`, then `Done:` (one or two lines), `Next:` and `Open:`, before any decision cards.
 
 **b) A `[TASK CONTEXT]` block, sent once**, put in front of my message: the task's name, id, status, due date, project, the first 2,000 characters of its notes, its checklists, its last 5 comments if my task tool has comments, and the read-only routes from feature 8 (with the env variable that holds the token, never the token itself). The page folds this block into a small chip so my own words stay on top. The bridge decides when to send it by reading the transcript, with no database column. The first rule that applies wins:
 1. My message is a slash command: nothing.
@@ -122,6 +123,8 @@ This is the feature I care about most. The bridge is the only source of truth fo
 ### 6. Waiting-on-you view and Queue mode
 
 **Sessions view:** a left rail of every chat across every task, grouped as **Waiting on you N**, **Running**, **Come back to N**, then the rest, with filters (Starred, Last 24h, Running now, Closed). Click a chat to open it on the right with the composer focused. This is the screen I'll keep open.
+
+**Comeback card:** every chat that waits on me shows a card above its messages, so I know where it stands before I read anything: what happened (one or two lines), the next steps, the open items, and its open decisions drawn as cards (the question, each option with what happens, the recommendation, the context). Take it from the `COMEBACK` block and `DECISION` cards at the end of the last reply when they're there (feature 4). Otherwise write it with a cheap, separate one-shot run with no tools that saves no transcript (`claude -p --model haiku --tools "" --no-session-persistence --strict-mcp-config --disable-slash-commands --setting-sources "" --system-prompt "<instruction>"`; the last four flags skip my CLAUDE.md, skills and MCP servers, which keeps each call tiny; check them in `claude --help` once while you build and hard-code the list, because `--help` read through a pipe gets cut short, and never run a summary without `--no-session-persistence`), and cache it per finished turn so each turn is summarized once. A choice the chat already made is not a decision: draw a decision card only when the reply asks me to choose, approve or answer something before work can go on (most replies need none); if the reply gave no recommendation, write `Recommend: none stated`, and label a summary's Recommend line "suggested by the summary". `x` makes one on demand for any chat. Show the card in the Sessions view and in Queue mode.
 
 **Queue mode,** for working through my day: the tasks in the status I'm actively working on (ask me which status that is), in an order frozen for this pass, numbered and ticked off as I visit them. A bar says "3 of 12, 9 to go" and "2 waiting on you". Keys:
 
@@ -182,7 +185,6 @@ The watchdog (not the bridge) sends one short notification when a job asks me so
 ### Nice to have, after the rest works
 
 - **Fork a chat:** `--resume <id> --fork-session --session-id <new uuid>`, to try another direction and keep the original. Show the copy nested under the original as "copy of ...".
-- **Explain this reply** (`x`): a cheap, separate one-shot run with no tools (`claude -p --tools "" --no-session-persistence`) that turns a long reply into a short catch-up.
 - **Context meter:** tokens used at the last reply; show "unknown", never 0.
 - **Time on task:** count time on each task page only while I was active in the last 5 minutes.
 - **Tab title:** `(3) Tasks` when 3 chats are waiting on me.

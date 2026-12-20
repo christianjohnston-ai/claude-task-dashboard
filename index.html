@@ -4,91 +4,302 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Claude Code Task Dashboard · the master prompt</title>
-<meta name="description" content="One prompt that has Claude Code build you a dashboard where every task has its own Claude chats, and one screen shows which are running and which are waiting on you.">
+<title>Build your Claude Code dashboard around one question</title>
+<meta name="description" content="Which Claude Code session needs me next? A two-minute CLAUDE.md block, a 10-minute session queue, and the full dashboard prompt, each with a Copy button.">
+<meta property="og:title" content="Build your Claude Code dashboard around one question">
+<meta property="og:description" content="Which Claude Code session needs me next? A two-minute CLAUDE.md block, a 10-minute session queue, and the full dashboard prompt, each with a Copy button.">
+<meta property="og:image" content="https://christianjohnston-ai.github.io/claude-task-dashboard/assets/dashboard.jpg">
+<meta property="og:url" content="https://christianjohnston-ai.github.io/claude-task-dashboard/">
 <style>:root{--bg:#080B11;--panel:#101821;--panel2:#0D141C;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
 --ink:#EAF1F5;--ink2:#C3CED8;--dim:#8B98A6;--dim2:#5C6875;--mint:#5FE3B0;--mint-soft:rgba(95,227,176,.13);--warn:#F2B66D;
 --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,ui-serif,serif;
 --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}html,body{margin:0;padding:0;overflow-x:hidden}
+html{scroll-behavior:smooth}
 body{background:radial-gradient(900px 500px at 50% -10%,rgba(95,227,176,.07),transparent 60%),var(--bg);color:var(--ink);
 font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 :focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:8px}
-.wrap{max-width:820px;margin:0 auto;padding:38px 16px 48px}
+.wrap{max-width:820px;margin:0 auto;padding:22px 16px 48px}
+.phone{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 26px;padding:10px 10px 10px 14px;
+background:var(--panel2);border:1px solid var(--line2);border-radius:12px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.phone .copy{min-height:40px;padding:8px 14px;font-size:13.5px;flex:none}
+@media(min-width:900px){.phone{display:none}.wrap{padding-top:38px}}
 .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:600}
-h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,7.4vw,46px);line-height:1.08;text-wrap:balance;margin:12px 0 0}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,7vw,44px);line-height:1.1;text-wrap:balance;margin:12px 0 0}
 h1 .g{color:var(--mint)}
 .lede{color:var(--ink2);font-size:clamp(15.5px,4vw,17.5px);margin:16px 0 0;max-width:64ch}
-.states{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
-.chip{font-size:12.5px;border-radius:999px;padding:6px 12px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-.run .dot{background:#6FB7FF;box-shadow:0 0 0 3px rgba(111,183,255,.18)}
-.wait .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(242,182,109,.18)}
-.done .dot{background:var(--mint);box-shadow:0 0 0 3px rgba(95,227,176,.16)}
-.unread .dot{background:#fff}
-h2{font-family:var(--serif);font-weight:600;font-size:clamp(23px,5.6vw,28px);line-height:1.2;margin:44px 0 0;border-top:1px solid var(--line2);padding-top:20px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.jump a{font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line2);background:var(--panel2);border-radius:999px;
+padding:9px 15px;min-height:42px;display:inline-flex;align-items:center}
+.jump a.first{background:var(--mint);color:#06110C;border-color:transparent;font-weight:600}
+.shot{margin:24px 0 0}
+.shot img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line2);background:var(--panel)}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(23px,5.6vw,28px);line-height:1.2;margin:44px 0 0;border-top:1px solid var(--line2);padding-top:20px;scroll-margin-top:12px}
+h3.sec{font-family:var(--serif);font-weight:600;font-size:20px;margin:30px 0 0}
 .sub{color:var(--dim);font-size:14.5px;margin:8px 0 0}
+.body{color:var(--ink2);font-size:15.5px;margin:12px 0 0;max-width:66ch}
+.why{margin:16px 0 0;border-left:3px solid var(--mint);padding:2px 0 2px 16px}
+.why p{margin:12px 0 0;font-size:clamp(16px,4.2vw,18px);color:var(--ink2);line-height:1.55}
+.why p:first-child{margin-top:0}
+.why b{color:var(--ink);font-weight:600}
 ol.how{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
 ol.how li{counter-increment:s;position:relative;padding:12px 14px 12px 48px;margin:10px 0 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink2);font-size:15px}
 ol.how li::before{content:counter(s);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--mint-soft);color:var(--mint);font-family:var(--mono);font-size:12.5px;display:flex;align-items:center;justify-content:center}
+ul.list{margin:12px 0 0;padding:0 0 0 20px;color:var(--ink2);font-size:15px}
+ul.list li{margin:7px 0 0}
+ul.list li::marker{color:var(--mint)}
 code{font-family:var(--mono);font-size:.88em;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0 0}
 @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-.card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.three{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0 0}
+@media(min-width:760px){.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.three .card{display:flex;flex-direction:column}
+.three .card .ask{margin-bottom:12px}
+.three .mini{margin-top:auto}
+@media(min-width:640px){ol.how code{white-space:nowrap}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
 .card .n{font-family:var(--mono);font-size:11.5px;color:var(--mint);letter-spacing:.1em}
 .card h3{margin:4px 0 0;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.35}
 .card p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--dim)}
+.card .ask{color:var(--ink2)}
 .card.key{border-color:rgba(242,182,109,.45)}
+.mini{margin:12px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+.qrow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.qrow:last-child{border-bottom:0}
+.qrow .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.qrow .w{font-family:var(--mono);font-size:11px;color:var(--dim);flex:none}
+.qrow.idle .t{color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.wait .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(242,182,109,.18)}
+.run .dot{background:#6FB7FF;box-shadow:0 0 0 3px rgba(111,183,255,.18)}
+.idle .dot{background:var(--dim2)}
+.mini .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--mint);text-transform:uppercase;margin-right:5px}
+.mini .q{color:var(--ink);font-weight:600}
+.mini .ln{margin:5px 0 0}
+.mini .rec{margin:7px 0 0;color:var(--mint)}
+.mini .ctx{margin:5px 0 0;color:var(--dim)}
 .promptwrap{margin:16px 0 0;background:var(--panel);border:1px solid var(--line2);border-radius:16px;overflow:hidden}
 .promptbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 15px;background:rgba(13,20,28,.96);border-bottom:1px solid var(--line);z-index:2}
 .promptbar .label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .copy{font:600 14px var(--sans);color:#06110C;background:var(--mint);border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .copy.ok{background:#fff}
-.bigcopy{display:flex;align-items:center;justify-content:center;width:100%;margin:22px 0 0;font-size:16px;min-height:52px;border-radius:14px}
 pre{margin:0;font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 pre.prompt{padding:18px;font-size:13px;line-height:1.7;color:var(--ink2);max-height:70vh;overflow:auto}
+pre.prompt.short{max-height:none}
+.example{margin:14px 0 0;border:1px dashed var(--line2);border-radius:14px;padding:14px 16px;background:var(--panel2)}
+.example .label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.example pre{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:var(--ink2)}
 .note{margin:14px 0 0;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:10px;padding:11px 14px;font-size:14.5px;line-height:1.58;color:var(--ink2)}
-.note b{color:var(--mint);font-weight:600}
+.trouble h3{font-size:16px;margin:22px 0 0;color:var(--ink);font-weight:600}
+.trouble p{margin:6px 0 0;color:var(--ink2);font-size:15px;max-width:66ch}
 a{color:var(--mint)}
 footer{margin:44px 0 0;color:var(--dim2);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+footer .by{color:var(--dim);font-size:13.5px}
 </style>
 </head>
 <body>
 <main class="wrap">
-<div class="eyebrow">Dashboard · free master prompt</div>
-<h1>One screen for every <span class="g">Claude Code</span> session you have open</h1>
-<p class="lede">If you run five Claude Code sessions at once, you know the problem: which ones are still working, which ones
-are sitting there waiting for your answer, and which task was that one even about? This is the prompt that has Claude
-Code build you the task dashboard I run my day from. Every task gets its own Claude chats, and one screen tells you
-what's running, what's waiting on you, and what's done.</p>
-<div class="states">
-<span class="chip run"><span class="dot"></span>Running 2m</span>
-<span class="chip wait"><span class="dot"></span>Needs your decision</span>
-<span class="chip wait"><span class="dot"></span>Asked you a question</span>
-<span class="chip done"><span class="dot"></span>Finished 4m</span>
-</div>
-<button class="copy bigcopy" data-copy type="button">Copy the master prompt</button>
+<div class="phone"><span>On your phone? This is built for your computer, where Claude Code runs. Copy the link and open it there.</span><button class="copy" data-copy="url" type="button">Copy link</button></div>
 
-<h2>How to use it</h2>
+<div class="eyebrow">Dashboard · free guide</div>
+<h1>Build your dashboard around one question: <span class="g">what is the next session that needs me?</span></h1>
+<p class="lede">I run a lot of Claude Code sessions at once, and every time I switch back to one I lose a few minutes working
+out where it was. So I built my dashboard around the questions I ask every time I come back: which session needs me next,
+what do I need to decide, and what happened while I was away. Here's how to set up the same thing, starting with a version
+that takes two minutes.</p>
+<nav class="jump" aria-label="Pick a level">
+<a class="first" href="#level-0">Start in 2 minutes</a>
+<a href="#level-1">Build the queue tonight</a>
+<a href="#level-2">The full dashboard</a>
+</nav>
+<figure class="shot"><img src="assets/dashboard.jpg" alt="The dashboard from the video: Claude Code sessions in a queue, the ones waiting on me at the top." decoding="async" onerror="this.parentNode.style.display='none'"></figure>
+
+<h2 id="why">Why you're exhausted</h2>
+<div class="why">
+<p>Every time you switch tasks, not all of your brain comes with you. Part of your attention stays stuck on the last task for <b>about 20 minutes</b>.</p>
+<p>With 10 or 30 sessions open, you switch way faster than that.</p>
+<p>That's why you open a session and sit there for two minutes asking what you were working on, what's left, and what's next.</p>
+</div>
+
+<h2 id="three">The three things it shows you</h2>
+<div class="three">
+<div class="card"><div class="n">QUEUE</div><h3>Which session needs me next?</h3>
+<p class="ask">Sessions waiting on you come first, the one that has waited longest at the top. Then what's running, then what's idle.</p>
+<div class="mini" aria-label="Example queue">
+<div class="qrow wait"><span class="dot"></span><span class="t">Fix the login bug</span><span class="w">waited 42m</span></div>
+<div class="qrow wait"><span class="dot"></span><span class="t">Blog post draft</span><span class="w">waited 9m</span></div>
+<div class="qrow run"><span class="dot"></span><span class="t">Pricing page</span><span class="w">running</span></div>
+<div class="qrow idle"><span class="dot"></span><span class="t">Old test cleanup</span><span class="w">idle</span></div>
+</div></div>
+<div class="card"><div class="n">DECISION CARD</div><h3>What do I need to decide?</h3>
+<p class="ask">Each decision comes with what you need to make it well: the question, each option and what happens if you pick it, a recommendation and the context.</p>
+<div class="mini" aria-label="Example decision card">
+<div class="q">Deploy to staging now?</div>
+<div class="ln">A) Now: live on staging in 5 minutes.</div>
+<div class="ln">B) After the browser tests: 20 minutes more.</div>
+<div class="rec">Recommend B. Trade-off: 20 minutes.</div>
+<div class="ctx">Only the login page changed.</div>
+</div></div>
+<div class="card"><div class="n">COMEBACK CARD</div><h3>What happened while I was away?</h3>
+<p class="ask">What the session did, the next steps and what's still open, so you pick up where you left off.</p>
+<div class="mini" aria-label="Example comeback card">
+<div class="ln"><span class="k">Done</span>Fixed the login bug. Tests pass.</div>
+<div class="ln"><span class="k">Next</span>Deploy to staging.</div>
+<div class="ln"><span class="k">Open</span>One decision waits on you.</div>
+</div></div>
+</div>
+
+<h2 id="level-0">Level 0: two minutes, no app</h2>
+<p class="body">Paste this block into your CLAUDE.md. From the next session on, every reply that finishes a piece of work
+ends with a comeback block, and every decision arrives as a card. That answers all three questions inside the chat,
+before you build anything.</p>
+<ol class="how">
+<li>Open <code>CLAUDE.md</code> in your project folder, or <code>~/.claude/CLAUDE.md</code> to cover every project. Make the file if it isn't there.</li>
+<li>Copy the block below, paste it at the end, and save.</li>
+<li>Start a new session. A session that was already open keeps the old file.</li>
+</ol>
+<div class="promptwrap"><div class="promptbar"><span class="label">CLAUDE.md block</span><button class="copy" data-copy="level0-text" type="button">Copy</button></div><pre class="prompt short" id="level0-text">## Comeback and decision cards
+
+I run several sessions at once and come back to this one cold. When a reply finishes a piece of work, or stops because you need me, end it with this block. Skip it for a quick answer to a quick question.
+
+COMEBACK
+Done: what happened, in one or two plain lines.
+Next: the next steps, in order.
+Open: what is still open, or &quot;none&quot;.
+
+When you need a decision from me, write it as a card after the COMEBACK block, one card per question:
+
+DECISION 1 of 2: the question, in one sentence.
+A) the first option: what happens if I pick it.
+B) the second option: what happens if I pick it.
+Recommend: A, because why. Trade-off: what I give up.
+Context: what I need to know to decide without scrolling up or asking you.
+
+Start those lines with exactly these words (COMEBACK, Done:, Next:, Open:, DECISION, Recommend:, Context:) and no other formatting, so my dashboard can read them.
+</pre></div>
+<div class="example"><div class="label">Example: how a reply ends once the block is in</div>
+<pre>COMEBACK
+Done: Fixed the login bug and added a test for it. All tests pass.
+Next: Deploy to staging, then check the login page on a phone.
+Open: one decision, below.
+
+DECISION 1 of 1: Deploy to staging now?
+A) Deploy now: it is live on staging in about 5 minutes.
+B) Run the browser tests first: about 20 more minutes.
+Recommend: B, because the change touches every login. Trade-off: 20 minutes.
+Context: Only the login page changed, and nobody else is using staging today.</pre></div>
+
+<h2 id="level-1">Level 1: the session queue, about 10 minutes</h2>
+<p class="body">This is the start of the dashboard from the video: one page on your computer that shows which session
+needs you next. It reads the session files Claude Code already keeps, so there's nothing to connect. When I tested it
+on a Mac with almost 400 sessions, Claude built it in 9 minutes without asking me anything, and I checked the queue
+against the session files by hand.</p>
+<h3 class="sec">What you'll have at the end</h3>
+<ul class="list">
+<li>Your sessions in one list, the ones waiting on you first (the one that has waited longest at the top), then what's running, then what's idle.</li>
+<li>Each session's comeback card and open decisions. When a reply has no comeback block, one short call to the smallest model writes it, once per finished turn.</li>
+<li>A button that copies the command to jump back into that session, and a Done button that clears it from the queue until it needs you again.</li>
+</ul>
+<p class="body">It only reads your sessions and never changes them. All you need is Claude Code itself; there's no API key
+to get. It works on Mac, Windows and Linux.</p>
+<ol class="how">
+<li>Make an empty folder and open Claude Code in it: <code>mkdir session-queue &amp;&amp; cd session-queue &amp;&amp; claude</code></li>
+<li>Copy the prompt below and paste it in.</li>
+<li>It builds the page, opens it in your browser, and checks three of your sessions against their files with you.</li>
+</ol>
+<div class="promptwrap"><div class="promptbar"><span class="label">Start-here prompt</span><button class="copy" data-copy="level1-text" type="button">Copy</button></div><pre class="prompt" id="level1-text"># Build me a Claude Code session queue
+
+I run several Claude Code sessions at once, and every time I switch back to one I lose minutes working out what it was doing. Build me one small local page that answers three questions: which session needs me next, what it needs me to decide, and what happened while I was away. This folder is empty. Build it here, small enough to finish tonight.
+
+## Rules
+
+- Read-only on Claude Code: never write, move or delete anything under `~/.claude` or `$CLAUDE_CONFIG_DIR`. The app keeps its own files (cache, Done marks) in this folder. Keep everything you make while building in this folder too, scratch scripts and test output included (nothing in `/tmp`).
+- Nothing to configure, no API key. One server file plus one `index.html` with its CSS and JS inside. Check `node --version` and `python3 --version` (Windows: `py --version`), use what&#x27;s there, standard library only, no installs.
+- Listen on `127.0.0.1` only. Refuse requests whose Host header isn&#x27;t `127.0.0.1:&lt;port&gt;` or `localhost:&lt;port&gt;`, accept POSTs only with the header `X-Queue: 1`, send no CORS headers.
+- Mac, Linux and Windows: build paths with the language&#x27;s path functions.
+
+## Where the sessions are
+
+Transcripts are `~/.claude/projects/&lt;folder&gt;/&lt;session-id&gt;.jsonl` (Windows: `%USERPROFILE%\.claude\projects`), or `$CLAUDE_CONFIG_DIR/projects` when that variable is set. Each top-level `.jsonl` is one session and its name is the session id. Skip the `&lt;session-id&gt;/subagents/` folders, but count their newest change time as activity for the parent. The same id can sit in two folders (a symlinked path): keep the newest file. Files can be hundreds of MB, so read only files changed in the last 7 days (&quot;Show older&quot;: 30), read the last 2 MB for state and the first 64 KB once for the folder and first message, and cache each file&#x27;s result by path, size and change time.
+
+Before writing the parser, inspect three of my transcripts with a script that prints only each line&#x27;s `type`, its keys and the content block types. Never print whole lines: they hold my conversations. What you should find (check it, versions differ):
+
+- One JSON object per line. Only `type` `user` and `assistant` matter for state. Skip lines where `isMeta`, `isSidechain` or `isCompactSummary` is true.
+- An assistant line has `message.content`, usually one block (`text`, `thinking` or `tool_use`), and `message.stop_reason`. One reply spans several lines.
+- A user line is a tool result (a `tool_result` block) or a real message (a string, or `text` blocks). A message starting `[Request interrupted by user` means I stopped it.
+- `timestamp` (ISO, UTC) and `cwd` are on user and assistant lines.
+- Title: the newest `custom-title` line (`customTitle`), else the newest `ai-title` (`aiTitle`), else my first message cut to 80 characters.
+- `entrypoint` is `cli` in a terminal and contains `sdk` for `claude -p` runs started by scripts.
+
+## Waiting, running, idle
+
+Take the newest user or assistant line that isn&#x27;t skipped:
+
+1. An assistant line whose `stop_reason` is set and isn&#x27;t `tool_use`, or that has `isApiErrorMessage`: the turn ended. **Waiting on you** since its timestamp, unless I pressed Done after that, or it ended over 3 days ago (then idle).
+2. My message starting `[Request interrupted by user`: **idle**.
+3. Anything else: a turn is in progress. Activity = newest change time of the file and its subagents folder. Under 10 minutes ago: **running**. 10 minutes to 24 hours: **waiting on you**, chip &quot;quiet 25m, may need permission&quot;. Older: **idle**.
+
+Order: waiting first, longest wait at the top, then running, then idle (newest last turn first, showing that same time; file times can change without a new turn). Waiting chips: &quot;decision&quot; (an open decision card), &quot;question&quot; (the reply ends with &quot;?&quot;), &quot;error&quot;, &quot;quiet&quot;, else &quot;finished&quot;. Headless runs (`entrypoint` contains `sdk`) sit behind a toggle that says how many are hidden. Write `stateOf()` as a small pure function, with tests built from fake lines.
+
+## Comeback and decision cards
+
+For each waiting session, show what its last turn did:
+
+- If I put the comeback block in my CLAUDE.md, the last reply ends like this. Parse it, matching the words at line start and ignoring `*`, `#`, `&gt;` and code fences:
+```
+COMEBACK
+Done: what happened.
+Next: the next steps.
+Open: what is still open, or none.
+
+DECISION 1 of 2: the question.
+A) option: what happens if I pick it.
+B) option: what happens if I pick it.
+Recommend: A, because why. Trade-off: what I give up.
+Context: what I need to know to decide.
+```
+- No COMEBACK block: write one with a cheap one-shot call, input over stdin:
+  `claude -p --model haiku --tools &quot;&quot; --no-session-persistence --strict-mcp-config --disable-slash-commands --setting-sources &quot;&quot; --system-prompt &quot;&lt;instruction&gt;&quot; --output-format json`
+  Check these flags in `claude --help` once, yourself, while you build, and write the list into the server. Don&#x27;t read `--help` from the app: read through a pipe its output gets cut short. Never run a summary without `--no-session-persistence`; if a call fails with `error: unknown option &#x27;--x&#x27;`, drop only that flag and retry (drop `--model` if haiku fails). The trimming flags keep each call tiny. The instruction: reply only with the COMEBACK block, plus a DECISION card for each choice the reply asks me to make. A choice Claude already made is not a decision. Make a DECISION card only when the reply asks me to choose, approve or answer something before work can go on; choices Claude reports having made go under Done. Most replies need none. Give a Trade-off only when there is a recommendation. Copy a recommendation only if the reply gave one, otherwise write `Recommend: none stated`; on summary cards, label the Recommend line &quot;suggested by the summary&quot;. Send my last message (first 2,000 characters), Claude&#x27;s reply text from that turn (last 6,000) and the tools it used with counts. Run it from a cache folder in this project, with my environment minus every variable starting `CLAUDECODE` or `CLAUDE_CODE_` (keep `CLAUDE_CONFIG_DIR`). `--no-session-persistence` writes no transcript, so it never lands in the queue.
+- Cache each card by session id plus the `uuid` of the turn&#x27;s last assistant line, in a file here, so a finished turn is summarized once. Summarize waiting sessions automatically, 2 at a time at most; others only when I click &quot;Summarize&quot;. Label each card &quot;from the session&quot; or &quot;summary&quot;.
+
+## The page
+
+- Header counts (&quot;Waiting on you 4, Running 2, Idle 31&quot;), refreshed every 5 seconds without losing scroll or open rows. Tab title &quot;(4) Queue&quot;.
+- One row per session: chip, time waited, title, project folder name, and two buttons. Down to a 390 px wide window every row still shows all of them: wrap the title instead of hiding columns. **Copy resume command**: `cd &quot;&lt;cwd&gt;&quot; &amp;&amp; claude --resume &lt;id&gt;` (Windows PowerShell: `cd &quot;&lt;cwd&gt;&quot;; claude --resume &lt;id&gt;`), cwd from the session&#x27;s first line that has one. **Done** (waiting rows only): Undo for 8 seconds, stored here; a newer turn brings the row back.
+- Click a row to open its comeback card and decision cards: the question in bold, each option with what happens, the recommendation, the context.
+- No transcripts found: say which folder it read and mention `CLAUDE_CONFIG_DIR`.
+
+## Done means
+
+1. Start the server, print the URL, open it in my browser.
+2. Pick three sessions on the page (one waiting, one running if any, one idle) and check each by hand against its transcript: state, wait time, title, folder. Check that two comeback cards match their transcripts. Show me a short table.
+3. Tell me the one command that starts it tomorrow.
+</pre></div>
+<p class="sub">About 7,600 characters. Paste all of it. Also in the repo as <code>START_HERE.md</code>.</p>
+
+<h2 id="level-2">Level 2: the full dashboard</h2>
+<p class="body">For when the queue isn't enough. Every task gets its own Claude chats, you talk to them from the page, and
+one screen shows what's running, what's waiting on you and what's done. It's close to what I run my day from, and it now
+builds the comeback card and the decision cards in.</p>
 <ol class="how">
 <li>Make an empty folder and open Claude Code in it: <code>mkdir task-dashboard &amp;&amp; cd task-dashboard &amp;&amp; claude</code></li>
 <li>Copy the prompt below and paste it in.</li>
 <li>Answer its six setup questions (where your tasks live, which project folders, how much a chat may do on its own).</li>
 <li>Check its one-screen plan and say <code>go</code>. It builds one feature at a time and shows you each one working in a browser.</li>
 </ol>
-<div class="note"><b>Works with any task list.</b> It keeps its own list by default, or connects to ClickUp, Linear, Notion,
-Todoist, GitHub Issues or Jira. Everything runs on your own computer.</div>
-
-<h2>What it builds</h2>
+<div class="note">It keeps its own task list by default, or connects to ClickUp, Linear, Notion, Todoist, GitHub Issues
+or Jira. Everything runs on your own computer.</div>
+<h3 class="sec">What it builds</h3>
 <p class="sub">Twelve features, in the order Claude builds them. Numbers 05 and 06 are the point of the whole thing.</p>
 <div class="grid">
 <div class="card"><div class="n">01</div><h3>Task list</h3><p>Every task in a table, a board or a sessions view, with badges for its chats: running, waiting on you.</p></div>
 <div class="card"><div class="n">02</div><h3>Task page</h3><p>The task on the left, its Claude chats under it, the open chat on the right.</p></div>
 <div class="card"><div class="n">03</div><h3>Chat</h3><p>Talk to Claude Code from the page. Replies stream in, tool calls fold into one line, and you can queue, stop or attach.</p></div>
-<div class="card"><div class="n">04</div><h3>Task context in every chat</h3><p>A short standing note on every turn, and the task&#x27;s details sent once, so Claude always knows what it&#x27;s on.</p></div>
+<div class="card"><div class="n">04</div><h3>Task context in every chat</h3><p>A short standing note on every turn (with the comeback block and the decision cards), and the task&#x27;s details sent once.</p></div>
 <div class="card key"><div class="n">05</div><h3>Chat states: what&#x27;s running, what&#x27;s waiting on me, what&#x27;s done</h3><p>Running comes from the server, never a guess. A finished reply waits on you until you mark it read.</p></div>
-<div class="card key"><div class="n">06</div><h3>Waiting-on-you view and Queue mode</h3><p>Every chat waiting on you in one rail, and a keyboard pass through your day: j, k, w, e.</p></div>
+<div class="card key"><div class="n">06</div><h3>Waiting-on-you view and Queue mode</h3><p>Every chat waiting on you in one rail, each with its comeback card, and a keyboard pass through your day: j, k, w, e.</p></div>
 <div class="card"><div class="n">07</div><h3>Each chat keeps a checklist: decisions vs to-dos</h3><p>Claude keeps a task list per chat. Items that need you are marked as decisions and show up on top.</p></div>
 <div class="card"><div class="n">08</div><h3>Chats can look at their siblings (read-only)</h3><p>A chat can read what the other chats on the same task already did, through four read-only routes.</p></div>
 <div class="card"><div class="n">09</div><h3>File other sessions under a task</h3><p>Sessions started in a terminal or by a background job show up under the right task.</p></div>
@@ -96,12 +307,7 @@ Todoist, GitHub Issues or Jira. Everything runs on your own computer.</div>
 <div class="card"><div class="n">11</div><h3>Long jobs that outlive a chat</h3><p>Hour-long work runs in tmux or screen, with a watchdog that restarts it and flags questions.</p></div>
 <div class="card"><div class="n">12</div><h3>Phone pings (optional)</h3><p>A notification when a long job asks you something or finishes.</p></div>
 </div>
-
-<h2>The master prompt</h2>
-<p class="sub">About 3,840 words. Paste all of it.</p>
-<div class="promptwrap">
-<div class="promptbar"><span class="label">Master prompt</span><button class="copy" data-copy type="button">Copy</button></div>
-<pre class="prompt" id="prompt-text"># Build me a Claude Code task dashboard
+<div class="promptwrap"><div class="promptbar"><span class="label">Master prompt</span><button class="copy" data-copy="level2-text" type="button">Copy</button></div><pre class="prompt" id="level2-text"># Build me a Claude Code task dashboard
 
 I run a lot of Claude Code sessions at once, and I lose track of them: which ones are still working, which ones finished, which ones are sitting there waiting for my answer, and which task each one was even about. Build me a small web app on my own computer that fixes this. Every task I&#x27;m working on gets its own Claude Code chats, and one screen tells me what&#x27;s running, what&#x27;s waiting on me, and what&#x27;s done.
 
@@ -192,7 +398,8 @@ Two layers, so Claude always knows which task it&#x27;s on without me repeating 
 - You&#x27;re a Claude Code chat filed on one task in my dashboard; I see only your replies.
 - Each message is a new process that ends with your reply: anything still running in the background stops soon after. Work longer than about an hour goes in its own tmux or screen job (feature 11), filed under this task.
 - When you make a file for me, write its absolute path in backticks.
-- Keep a task list (feature 7). When you need a decision, head it `DECISION 1 of N`, give the options with what each leads to, give your recommendation, and put the question LAST.
+- Keep a task list (feature 7). Write each decision you need from me as a card: `DECISION 1 of N: &lt;question&gt;`, each option with what happens if I pick it, `Recommend:` your pick and the trade-off, `Context:` what I need to decide.
+- When a reply finishes work or stops for me, end it with `COMEBACK`, then `Done:` (one or two lines), `Next:` and `Open:`, before any decision cards.
 
 **b) A `[TASK CONTEXT]` block, sent once**, put in front of my message: the task&#x27;s name, id, status, due date, project, the first 2,000 characters of its notes, its checklists, its last 5 comments if my task tool has comments, and the read-only routes from feature 8 (with the env variable that holds the token, never the token itself). The page folds this block into a small chip so my own words stay on top. The bridge decides when to send it by reading the transcript, with no database column. The first rule that applies wins:
 1. My message is a slash command: nothing.
@@ -225,6 +432,8 @@ This is the feature I care about most. The bridge is the only source of truth fo
 ### 6. Waiting-on-you view and Queue mode
 
 **Sessions view:** a left rail of every chat across every task, grouped as **Waiting on you N**, **Running**, **Come back to N**, then the rest, with filters (Starred, Last 24h, Running now, Closed). Click a chat to open it on the right with the composer focused. This is the screen I&#x27;ll keep open.
+
+**Comeback card:** every chat that waits on me shows a card above its messages, so I know where it stands before I read anything: what happened (one or two lines), the next steps, the open items, and its open decisions drawn as cards (the question, each option with what happens, the recommendation, the context). Take it from the `COMEBACK` block and `DECISION` cards at the end of the last reply when they&#x27;re there (feature 4). Otherwise write it with a cheap, separate one-shot run with no tools that saves no transcript (`claude -p --model haiku --tools &quot;&quot; --no-session-persistence --strict-mcp-config --disable-slash-commands --setting-sources &quot;&quot; --system-prompt &quot;&lt;instruction&gt;&quot;`; the last four flags skip my CLAUDE.md, skills and MCP servers, which keeps each call tiny; check them in `claude --help` once while you build and hard-code the list, because `--help` read through a pipe gets cut short, and never run a summary without `--no-session-persistence`), and cache it per finished turn so each turn is summarized once. A choice the chat already made is not a decision: draw a decision card only when the reply asks me to choose, approve or answer something before work can go on (most replies need none); if the reply gave no recommendation, write `Recommend: none stated`, and label a summary&#x27;s Recommend line &quot;suggested by the summary&quot;. `x` makes one on demand for any chat. Show the card in the Sessions view and in Queue mode.
 
 **Queue mode,** for working through my day: the tasks in the status I&#x27;m actively working on (ask me which status that is), in an order frozen for this pass, numbered and ticked off as I visit them. A bar says &quot;3 of 12, 9 to go&quot; and &quot;2 waiting on you&quot;. Keys:
 
@@ -285,7 +494,6 @@ The watchdog (not the bridge) sends one short notification when a job asks me so
 ### Nice to have, after the rest works
 
 - **Fork a chat:** `--resume &lt;id&gt; --fork-session --session-id &lt;new uuid&gt;`, to try another direction and keep the original. Show the copy nested under the original as &quot;copy of ...&quot;.
-- **Explain this reply** (`x`): a cheap, separate one-shot run with no tools (`claude -p --tools &quot;&quot; --no-session-persistence`) that turns a long reply into a short catch-up.
 - **Context meter:** tokens used at the last reply; show &quot;unknown&quot;, never 0.
 - **Time on task:** count time on each task page only while I was active in the last 5 minutes.
 - **Tab title:** `(3) Tasks` when 3 chats are waiting on me.
@@ -304,27 +512,74 @@ Run this checklist yourself in a real browser, with screenshots in `BUILD_LOG.md
 9. Narrow the window to phone width: the task list and the Sessions view are still usable.
 
 When all nine pass, tell me the one command that starts everything each morning, and how to add a project folder later.
-</pre>
+</pre></div>
+<p class="sub">About 4,084 words. Paste all of it. Also in the repo as <code>PROMPT.md</code>.</p>
+
+<h2 id="breaks">If something breaks</h2>
+<div class="trouble">
+<h3>It says it found no sessions</h3>
+<p>Claude Code keeps sessions in <code>~/.claude/projects</code> (on Windows, <code>C:\Users\&lt;you&gt;\.claude\projects</code>).
+If you set <code>CLAUDE_CONFIG_DIR</code>, for example to run a second account, they're in that folder's <code>projects</code>
+instead. Tell Claude which folder holds yours.</p>
+<h3>I'm on Windows</h3>
+<p>The queue works there too, and the resume command it copies is for PowerShell. If you run Claude Code inside WSL,
+build and run the queue inside WSL too, so both look at the same folder.</p>
+<h3>Does it use up my Claude limit?</h3>
+<p>Level 0 costs nothing extra. The queue makes one short call to the smallest model for each finished turn that doesn't
+already end with a comeback block, and it keeps the result, so no turn is summarized twice. Turns that end with the
+Level 0 block need no call at all.</p>
+<h3>Replies don't end with the comeback block</h3>
+<p>Start a new session after you edit CLAUDE.md, since one that was already open keeps the old file. Quick answers to
+quick questions skip the block on purpose.</p>
+<h3>Almost every session says "Waiting on you"</h3>
+<p>On my test Mac it was 54 at first. Every session whose last reply finished counts until you press Done on it, and a
+newer turn brings it back. Sessions started by scripts with <code>claude -p</code> sit behind "Show headless runs".</p>
+<h3>A folder ending in <code>-queue-claude-run</code> shows up in your sessions folder</h3>
+<p>A summary call saved its own transcript. The prompt tells Claude to always pass <code>--no-session-persistence</code>
+and never read <code>claude --help</code> from the app (read through a pipe it gets cut short, which is how my first test
+run lost that flag). Delete that folder and ask Claude to check the summary command.</p>
+<h3><code>error: unknown option '--...'</code></h3>
+<p>Your Claude Code is older than one of the summary flags. The queue drops only that flag and tries again. Updating
+Claude Code fixes it for good.</p>
+<h3>A Recommend line says "suggested by the summary"</h3>
+<p>The session itself didn't recommend anything, and the small model made a guess. Treat it as a hint, not as what the
+session decided.</p>
+<h3><code>404 (Not Found)</code> in the browser console</h3>
+<p>That's the page asking for a tab icon it doesn't have. Harmless.</p>
 </div>
 
-<footer>Free to use and change. Also on GitHub: <a href="https://github.com/christianjohnston-ai/claude-task-dashboard">github.com/christianjohnston-ai/claude-task-dashboard</a>.<br>
+<footer><span class="by">Made by Christian Johnston (@christianjohnston.ai). Checked December 20, 2026.</span><br>
+Free to use and change. Also on GitHub: <a href="https://github.com/christianjohnston-ai/claude-task-dashboard">github.com/christianjohnston-ai/claude-task-dashboard</a>.<br>
 Not affiliated with or endorsed by Anthropic. Claude and Claude Code are products of Anthropic.</footer>
 </main>
 <script>
 (function(){
-  var src=document.getElementById('prompt-text');
-  function copy(btn){
-    var text=src.textContent;
-    function ok(){var o=btn.textContent;btn.textContent='Copied';btn.classList.add('ok');setTimeout(function(){btn.textContent=o;btn.classList.remove('ok')},1800)}
-    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,function(){fallback(text);ok()})}
-    else{fallback(text);ok()}
+  var PAGE='https://christianjohnston-ai.github.io/claude-task-dashboard/';
+  function flash(btn,label){
+    var o=btn.getAttribute('data-label');if(!o){o=btn.textContent;btn.setAttribute('data-label',o)}
+    btn.textContent=label;btn.classList.add('ok');
+    setTimeout(function(){btn.textContent=o;btn.classList.remove('ok')},1800);
   }
   function fallback(text){
-    var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';
-    document.body.appendChild(t);t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}
-    document.body.removeChild(t);
+    var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');
+    t.style.position='fixed';t.style.top='-1000px';t.style.opacity='0';
+    document.body.appendChild(t);t.select();t.setSelectionRange(0,t.value.length);
+    var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    document.body.removeChild(t);return ok;
   }
-  var bs=document.querySelectorAll('[data-copy]');for(var i=0;i<bs.length;i++){bs[i].addEventListener('click',function(){copy(this)})}
+  function failed(btn,el){
+    if(el){var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r)}
+    flash(btn,'Selected: copy it');
+  }
+  function copy(btn){
+    var id=btn.getAttribute('data-copy');var el=id==='url'?null:document.getElementById(id);
+    var text=el?el.textContent:PAGE;
+    function viaFallback(){if(fallback(text)){flash(btn,'Copied')}else{failed(btn,el)}}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(function(){flash(btn,'Copied')},viaFallback)}
+    else{viaFallback()}
+  }
+  var bs=document.querySelectorAll('[data-copy]');
+  for(var i=0;i<bs.length;i++){bs[i].addEventListener('click',function(){copy(this)})}
 })();
 </script>
 </body>
